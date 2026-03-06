@@ -1,0 +1,60 @@
+# AI Suicide Prevention Alert System — Implementation Plan
+
+A hackathon-grade prototype demonstrating real-time suicide risk scoring from simulated text sentiment and geolocation. A FastAPI backend powers mock AI + geo risk logic, while a dark-mode Tailwind dashboard lets a judge trigger and visualize emergency alerts.
+
+## Proposed Changes
+
+### Backend — FastAPI Server
+
+#### [NEW] [app.py](file:///e:/AI%20Suicide%20project/app.py)
+
+- **FastAPI app** with CORS middleware (allow all origins for local dev).
+- **`POST /api/evaluate`** endpoint accepting:
+  ```json
+  {"user_id": "string", "message": "string", "lat": float, "lng": float}
+  ```
+- **Mock AI keyword scoring** — scans `message` for high-risk keywords (`hopeless`, `goodbye`, `alone`, `end it`, `no reason to live`, `can't go on`, `kill myself`, `suicide`, `want to die`). Score 0–60 based on keyword density.
+- **Mock Geo scoring** — hardcoded "High-Risk Bridge" at `(37.8199, -122.4783)` (Golden Gate Bridge). Uses Haversine formula to compute distance. Score 0–40 based on proximity (≤500 m → full 40 pts).
+- **Response:**
+  ```json
+  {"total_risk_score": 0-100, "alert_triggered": true/false, "text_risk": 0-60, "geo_risk": 0-40, "distance_meters": float}
+  ```
+  `alert_triggered = true` when `total_risk_score >= 70`.
+- **Serves static files** — mounts the `static/` directory so the frontend is served at `http://localhost:8000`.
+
+#### [NEW] [requirements.txt](file:///e:/AI%20Suicide%20project/requirements.txt)
+
+- `fastapi`, `uvicorn`
+
+---
+
+### Frontend — Crisis Counselor Dashboard
+
+#### [NEW] [static/index.html](file:///e:/AI%20Suicide%20project/static/index.html)
+
+Single-page dark-mode dashboard using **Tailwind CSS v3 via CDN**.
+
+| Section | Details |
+|---|---|
+| **Header** | System title, live status indicator (green pulse dot), timestamp |
+| **Stats Cards** | Active sessions, alerts today, avg risk score — animated counters |
+| **Alert Zone** | Hidden by default. On `alert_triggered === true` → slides in a pulsing red 🚨 EMERGENCY ALERT card with user ID, risk breakdown, and recommended action |
+| **Testing Panel** (right sidebar) | Input fields for User ID, Chat Message, Latitude, Longitude. Pre-fill buttons for "High-Risk Scenario" and "Low-Risk Scenario". "Send Data" button calls `/api/evaluate` via `fetch`. |
+| **Risk Gauge** | Animated circular gauge showing `total_risk_score` with color gradient (green → yellow → red) |
+| **Activity Log** | Scrollable log of recent evaluations with timestamps |
+
+**Design tokens:** Dark bg `#0f172a`, card bg `#1e293b`, accent green `#10b981`, alert red `#ef4444`, text `#f1f5f9`. Glassmorphism cards, subtle glow effects, smooth transitions.
+
+## Verification Plan
+
+### Automated Tests
+1. **Start server:**
+   ```
+   cd "e:\AI Suicide project" && python -m uvicorn app:app --host 0.0.0.0 --port 8000
+   ```
+2. **Browser agent test:**
+   - Open `http://localhost:8000` in the browser.
+   - Click the "High-Risk Scenario" pre-fill button (fills in a suicidal message + bridge GPS coords).
+   - Click "Send Data".
+   - Verify the 🚨 EMERGENCY ALERT card appears with a high risk score.
+   - Capture a screenshot as proof.
